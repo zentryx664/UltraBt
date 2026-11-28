@@ -1,6 +1,8 @@
 #pragma once
 
 #include <Geode/Geode.hpp>
+#include <asp/fs/std.hpp>
+#include <algorithm>
 // #include <Geode/loader/SettingEvent.hpp>
 
 #include <string>
@@ -32,15 +34,19 @@ const std::string buttonIDs[6] = {
     "robtop.geometry-dash/move-right-p2"
 };
 
-#define STATIC_CREATE(class, width, height) \
-    static class* create() { \
-        class* ret = new class(); \
-        if (ret->initAnchored(width, height, Utils::getTexture().c_str())) { \
-            ret->autorelease(); \
-            return ret; \
-        } \
-        delete ret; \
-        return nullptr; \
+#define STATIC_CREATE(class, width, height)                                      \
+    static class* create() {                                                     \
+        class* ret = new class();                                                \
+        if (ret->init(width, height, Utils::getTexture().c_str())) {              \
+            ret->m_mainLayer->setContentSize({(float)(width), (float)(height)});  \
+            if (ret->m_bgSprite)                                                 \
+                ret->m_bgSprite->setContentSize({(float)(width), (float)(height)});\
+            ret->setup();                                                        \
+            ret->autorelease();                                                  \
+            return ret;                                                          \
+        }                                                                         \
+        delete ret;                                                               \
+        return nullptr;                                                           \
     }
 
 class Global {
@@ -79,7 +85,7 @@ public:
     static PauseLayer* getPauseLayer();
 
     Mod* mod = Mod::get();
-    geode::Popup<>* layer = nullptr;
+    geode::Popup* layer = nullptr;
 
     Macro macro;
     Renderer renderer;
