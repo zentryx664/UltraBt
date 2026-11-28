@@ -84,7 +84,7 @@ class ClickbotLayer : public geode::Popup {
 
 private:
 
-    bool setup() override;
+    bool setup();
 
 public:
 
