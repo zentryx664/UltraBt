@@ -285,9 +285,12 @@ bool ClickbotLayer::setup() {
 	return true;
 }
 
-ClickSettingsLayer* ClickSettingsLayer::create(std::string button, geode::Popup<>* layer) {
+ClickSettingsLayer* ClickSettingsLayer::create(std::string button, geode::Popup* layer) {
 	ClickSettingsLayer* ret = new ClickSettingsLayer();
-	if (ret->initAnchored(250, 173, button, layer, Utils::getTexture().c_str())) {
+	ret->button = button;
+	ret->clickbotLayer = layer;
+	if (ret->init(250, 173, Utils::getTexture().c_str())) {
+		ret->setup();
 		ret->autorelease();
 		return ret;
 	}
@@ -296,7 +299,7 @@ ClickSettingsLayer* ClickSettingsLayer::create(std::string button, geode::Popup<
 	return nullptr;
 }
 
-bool ClickSettingsLayer::setup(std::string button, geode::Popup<>* layer) {
+bool ClickSettingsLayer::setup() {
 	cocos2d::CCPoint offset = (CCDirector::sharedDirector()->getWinSize() - m_mainLayer->getContentSize()) / 2;
     m_mainLayer->setPosition(m_mainLayer->getPosition() - offset);
     m_closeBtn->setPosition(m_closeBtn->getPosition() + offset);
@@ -306,9 +309,6 @@ bool ClickSettingsLayer::setup(std::string button, geode::Popup<>* layer) {
 
 	CCMenu* menu = CCMenu::create();
 	m_mainLayer->addChild(menu);
-
-	this->button = button;
-	this->clickbotLayer = layer;
 
 	matjson::Value data = Mod::get()->getSavedValue<matjson::Value>(button);
 	settings = matjson::Serialize<ClickSetting>::from_json(data);
@@ -427,7 +427,7 @@ void ClickSettingsLayer::onRestore(CCObject*) {
 
 	settings.disabled = false;
 	
-	std::filesystem::path path = Mod::get()->getResourcesDir() / fmt::format("default_{}.mp3", button);
+	std::filesystem::path path = (Mod::get()->getResourcesDir() / fmt::format("default_{}.mp3", button)).toStdPath().unwrapOrDefault();
 
 	filenameLabel->setString(path.filename().string().c_str());
 

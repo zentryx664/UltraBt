@@ -2,13 +2,14 @@
 #include "../includes.hpp"
 #include <Geode/ui/MDTextArea.hpp>
 
-class MacroInfoLayer : public geode::Popup<> {
+class MacroInfoLayer : public geode::Popup {
 
 public:
 
     static MacroInfoLayer* create() {
         MacroInfoLayer* ret = new MacroInfoLayer();
-        if (ret->initAnchored(417, 268, "square01_001.png", CCRectZero)) {
+        if (ret->init(417.f, 268.f, "square01_001.png", CCRectZero)) {
+            ret->setup();
             ret->autorelease();
             return ret;
         }
