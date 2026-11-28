@@ -1,0 +1,71 @@
+name: Build UltraBt
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform.name }}
+    runs-on: ${{ matrix.platform.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - name: Android64
+            os: ubuntu-latest
+            target: Android64
+          - name: Windows
+            os: windows-latest
+            target: Win64
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+          fetch-depth: 0
+
+      - name: Filter removed 2.2091 PlayerObject fields
+        shell: bash
+        run: |
+          git clone --depth 1 https://github.com/TheSillyDoggo/bindings bindings-peek
+          BRO=bindings-peek/bindings/2.2091/GeometryDash.bro
+          if [ ! -f "$BRO" ]; then
+            echo "Could not find 2.2091 GeometryDash.bro"
+            exit 1
+          fi
+          for m in $(grep -oE 'player->m_[A-Za-z0-9_]+' src/practice_fixes/player.cpp | sed 's/player->//' | sort -u); do
+            if ! grep -qE "\b$m\b" "$BRO"; then
+              echo "Removed from 2.2091 bindings: $m"
+              sed -i -E "/player->$m\b/d" src/practice_fixes/player.cpp
+            fi
+          done
+          rm -rf bindings-peek
+
+      - name: Build against Geode 6.0.0
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          sdk: v6.0.0
+          bindings: TheSillyDoggo/bindings
+          bindings-ref: main
+          build-config: Release
+          combine: true
+          target: ${{ matrix.platform.target }}
+          export-pdb: true
+
+  package:
+    name: Package UltraBt builds
+    runs-on: ubuntu-latest
+    needs: [build]
+    steps:
+      - name: Combine platform builds
+        uses: geode-sdk/build-geode-mod/combine@main
+        id: combine
+      - name: Upload UltraBt packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: UltraBt-Android64-Windows
+          path: ${{ steps.combine.outputs.build-output }}
+          
